@@ -74,7 +74,23 @@ APP="$DERIVED/Build/Products/Debug-watchsimulator/TidesWatch.app"
 [[ -d "$APP" ]] || { echo "error: $APP not found" >&2; exit 1; }
 
 xcrun simctl boot "$UDID" 2>/dev/null || true
-open -a Simulator
+# Show the simulator window. Xcode 27 replaced Simulator.app with DeviceHub.app,
+# which sits next to the developer directory rather than inside it. The window
+# is only for looking: simctl drives the device, so failing to open it must not
+# stop the install.
+show_simulator() {
+  local developer app
+  developer="$(xcode-select -p)"
+  for app in "$developer/../Applications/DeviceHub.app" \
+    "$developer/Applications/Simulator.app"; do
+    if [[ -d "$app" ]]; then
+      open "$app"
+      return
+    fi
+  done
+  return 1
+}
+show_simulator || echo "warning: could not open the simulator window; continuing" >&2
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 SIMCTL_CHILD_TIDES_SCREENSHOT_SEED="$SEED" \
